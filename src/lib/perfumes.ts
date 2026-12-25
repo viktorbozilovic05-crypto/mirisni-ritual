@@ -150,6 +150,25 @@ export function sortPerfumes(list: Perfume[], order: SortOrder): Perfume[] {
   return copy;
 }
 
+/** Statistika broji bočice strogo ispod ove granice (odvojeno od crvene oznake na 15%). */
+export const LOW_STOCK_BELOW = 20;
+
+export interface CollectionStats {
+  count: number;
+  averagePercent: number;
+  lowCount: number;
+}
+
+export function collectionStats(list: Perfume[]): CollectionStats {
+  const count = list.length;
+  const total = list.reduce((sum, p) => sum + p.percent, 0);
+  return {
+    count,
+    averagePercent: count === 0 ? 0 : Math.round(total / count),
+    lowCount: list.filter((p) => p.percent < LOW_STOCK_BELOW).length,
+  };
+}
+
 export function loadPerfumes(): Perfume[] {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);

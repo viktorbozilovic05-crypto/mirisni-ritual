@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   SAMPLE_PERFUMES,
   clampPercent,
+  collectionStats,
   createPerfume,
   filterPerfumes,
   sortPerfumes,
@@ -79,5 +80,24 @@ describe("nošenje i sortiranje", () => {
       "Tobacco Vanille",
     ]);
     expect(sortPerfumes(list, "dodato")).toEqual(list);
+  });
+});
+
+describe("statistika kolekcije", () => {
+  const list = SAMPLE_PERFUMES.map(createPerfume);
+
+  it("daje ukupan broj, prosečan procenat i broj bočica ispod 20%", () => {
+    expect(collectionStats(list)).toEqual({ count: 4, averagePercent: 55, lowCount: 1 });
+  });
+
+  it("bočica sa tačno 20% se ne broji, sa 19% se broji", () => {
+    const [first] = list;
+    if (!first) throw new Error("nema probnih parfema");
+    expect(collectionStats([{ ...first, percent: 20 }]).lowCount).toBe(0);
+    expect(collectionStats([{ ...first, percent: 19 }]).lowCount).toBe(1);
+  });
+
+  it("prazna kolekcija daje nule", () => {
+    expect(collectionStats([])).toEqual({ count: 0, averagePercent: 0, lowCount: 0 });
   });
 });

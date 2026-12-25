@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { CollectionStats } from "@/components/perfume/CollectionStats";
 import { PerfumeCard } from "@/components/perfume/PerfumeCard";
 import { PerfumeForm } from "@/components/perfume/PerfumeForm";
 import { Button } from "@/components/ui/button";
@@ -84,14 +85,6 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-function countLabel(n: number): string {
-  const mod10 = n % 10;
-  const mod100 = n % 100;
-  if (mod10 === 1 && mod100 !== 11) return `${n} parfem`;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${n} parfema`;
-  return `${n} parfema`;
-}
-
 function Index() {
   // null dok se lista ne učita iz pregledača
   const [perfumes, setPerfumes] = useState<Perfume[] | null>(null);
@@ -170,9 +163,7 @@ function Index() {
             <h1 className="truncate font-display text-2xl leading-tight text-foreground">
               Kolekcija parfema
             </h1>
-            <p className="text-xs text-muted-foreground">
-              {perfumes === null ? "Učitavanje…" : `${countLabel(list.length)} u kolekciji`}
-            </p>
+            {perfumes === null && <p className="text-xs text-muted-foreground">Učitavanje…</p>}
           </div>
           <Button onClick={() => setFormOpen(true)} className="shrink-0">
             <Plus className="size-4" />
@@ -202,6 +193,8 @@ function Index() {
             </div>
           </div>
         )}
+
+        {list.length > 0 && <CollectionStats perfumes={list} />}
 
         {list.length > 0 && (
           <section aria-label="Pretraga i filteri" className="mb-4 space-y-2">
