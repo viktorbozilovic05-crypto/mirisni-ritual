@@ -1,7 +1,7 @@
-import { Moon, Sun, SunMoon, Trash2 } from "lucide-react";
+import { Minus, Moon, Sun, SunMoon, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { TIME_LABELS, levelLabel, type Perfume } from "@/lib/perfumes";
+import { TIME_LABELS, WEAR_STEP, levelLabel, type Perfume } from "@/lib/perfumes";
 import { cn } from "@/lib/utils";
 
 const TIME_ICONS = { dan: Sun, veče: Moon, oba: SunMoon } as const;
@@ -9,9 +9,11 @@ const TIME_ICONS = { dan: Sun, veče: Moon, oba: SunMoon } as const;
 export function PerfumeCard({
   perfume,
   onDelete,
+  onWear,
 }: {
   perfume: Perfume;
   onDelete: (id: string) => void;
+  onWear: (id: string) => void;
 }) {
   const low = perfume.percent <= 15;
   const TimeIcon = TIME_ICONS[perfume.time];
@@ -67,11 +69,27 @@ export function PerfumeCard({
       </div>
 
       <div className="mt-4">
-        <div className="flex items-baseline justify-between text-sm">
-          <span className={cn(low ? "font-medium text-destructive" : "text-muted-foreground")}>
+        <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 text-sm">
+          <span
+            className={cn(
+              "min-w-0 truncate",
+              low ? "font-medium text-destructive" : "text-muted-foreground",
+            )}
+          >
             {levelLabel(perfume.percent)}
           </span>
           <span className="font-medium tabular-nums text-foreground">{perfume.percent}%</span>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 shrink-0 gap-1 px-2.5 tabular-nums"
+            disabled={perfume.percent <= 0}
+            onClick={() => onWear(perfume.id)}
+            aria-label={`Umanji ${perfume.name} za ${WEAR_STEP}%`}
+          >
+            <Minus className="size-3.5" />
+            {WEAR_STEP}%
+          </Button>
         </div>
         <div
           className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted"

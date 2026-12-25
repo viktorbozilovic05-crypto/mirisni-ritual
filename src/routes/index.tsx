@@ -27,13 +27,18 @@ import {
   ALL_TIMES,
   SAMPLE_PERFUMES,
   SEASONS,
+  SORTS,
+  SORT_LABELS,
   TIMES,
   createPerfume,
   filterPerfumes,
   loadPerfumes,
   savePerfumes,
+  sortPerfumes,
   toSeasonFilter,
+  toSortOrder,
   toTimeFilter,
+  wearPerfume,
   type Perfume,
   type PerfumeInput,
   type TimeFilter,
@@ -44,12 +49,18 @@ const TITLE = "Kolekcija parfema";
 const DESCRIPTION =
   "Vodite evidenciju o svojim parfemima, preostaloj količini i prilikama za nošenje.";
 
-const SEARCH_DEFAULTS = { q: "", vreme: ALL_TIMES as string, sezona: ALL_SEASONS as string };
+const SEARCH_DEFAULTS = {
+  q: "",
+  vreme: ALL_TIMES as string,
+  sezona: ALL_SEASONS as string,
+  red: "dodato",
+};
 
 const searchSchema = z.object({
   q: z.string().default(SEARCH_DEFAULTS.q).catch(SEARCH_DEFAULTS.q),
   vreme: z.string().default(SEARCH_DEFAULTS.vreme).catch(SEARCH_DEFAULTS.vreme),
   sezona: z.string().default(SEARCH_DEFAULTS.sezona).catch(SEARCH_DEFAULTS.sezona),
+  red: z.string().default(SEARCH_DEFAULTS.red).catch(SEARCH_DEFAULTS.red),
 });
 
 const TIME_FILTERS: { value: TimeFilter; label: string }[] = [
@@ -92,6 +103,7 @@ function Index() {
   const [query, setQuery] = useState(search.q);
   const time = toTimeFilter(search.vreme);
   const season = toSeasonFilter(search.sezona);
+  const sort = toSortOrder(search.red);
 
   function setSearch(patch: Partial<typeof SEARCH_DEFAULTS>) {
     void navigate({
@@ -109,7 +121,7 @@ function Index() {
 
   function resetFilters() {
     setQuery("");
-    setSearch(SEARCH_DEFAULTS);
+    setSearch({ q: "", vreme: ALL_TIMES, sezona: ALL_SEASONS });
   }
 
   useEffect(() => {
@@ -138,12 +150,16 @@ function Index() {
     }
   }
 
+  function handleWear(id: string) {
+    update((perfumes ?? []).map((p) => (p.id === id ? wearPerfume(p) : p)));
+  }
+
   function handleSeed() {
     update(SAMPLE_PERFUMES.map(createPerfume));
   }
 
   const list = perfumes ?? [];
-  const visible = filterPerfumes(list, { query, time, season });
+  const visible = sortPerfumes(filterPerfumes(list, { query, time, season }), sort);
   const filtersActive = query.trim() !== "" || time !== ALL_TIMES || season !== ALL_SEASONS;
 
   return (
@@ -200,11 +216,11 @@ function Index() {
                 className="h-10 pl-9"
               />
             </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_12rem]">
+            <div className="grid grid-cols-2 gap-2">
               <div
                 role="radiogroup"
                 aria-label="Vreme dana"
-                className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1"
+                className="col-span-2 grid grid-cols-4 gap-1 rounded-lg bg-muted p-1"
               >
                 {TIME_FILTERS.map((f) => (
                   <button
@@ -237,6 +253,18 @@ function Index() {
                   ))}
                 </SelectContent>
               </Select>
+              <Select value={sort} onValueChange={(v) => setSearch({ red: v })}>
+                <SelectTrigger aria-label="Sortiranje" className="h-10 w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {SORTS.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {SORT_LABELS[s]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             {filtersActive && (
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 pt-1">
@@ -261,7 +289,7 @@ function Index() {
         {visible.length > 0 && (
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {visible.map((p) => (
-              <PerfumeCard key={p.id} perfume={p} onDelete={handleDelete} />
+              <PerfumeCard key={p.id} perfume={p} onDelete={handleDelete} onWear={handleWear} />
             ))}
           </ul>
         )}

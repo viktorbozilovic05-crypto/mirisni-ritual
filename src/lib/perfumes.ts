@@ -119,6 +119,37 @@ export function filterPerfumes(list: Perfume[], filters: PerfumeFilters): Perfum
   });
 }
 
+/** Koliko procenata skida jedno nošenje (brzo dugme na kartici). */
+export const WEAR_STEP = 5;
+
+export function wearPerfume(perfume: Perfume): Perfume {
+  return { ...perfume, percent: clampPercent(perfume.percent - WEAR_STEP) };
+}
+
+export const SORTS = ["dodato", "najmanje", "najvise", "naziv"] as const;
+export type SortOrder = (typeof SORTS)[number];
+
+export const SORT_LABELS: Record<SortOrder, string> = {
+  dodato: "Najnovije prvo",
+  najmanje: "Najmanje preostalo",
+  najvise: "Najviše preostalo",
+  naziv: "Naziv A–Š",
+};
+
+export function toSortOrder(value: unknown): SortOrder {
+  return isOneOf(SORTS, value) ? value : "dodato";
+}
+
+/** Vraća novu listu; „dodato“ zadržava redosled čuvanja (najnoviji prvi). */
+export function sortPerfumes(list: Perfume[], order: SortOrder): Perfume[] {
+  const byName = (a: Perfume, b: Perfume) => a.name.localeCompare(b.name, "sr-Latn");
+  const copy = [...list];
+  if (order === "naziv") return copy.sort(byName);
+  if (order === "najmanje") return copy.sort((a, b) => a.percent - b.percent || byName(a, b));
+  if (order === "najvise") return copy.sort((a, b) => b.percent - a.percent || byName(a, b));
+  return copy;
+}
+
 export function loadPerfumes(): Perfume[] {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);

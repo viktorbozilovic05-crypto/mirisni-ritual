@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { SAMPLE_PERFUMES, clampPercent, createPerfume, filterPerfumes } from "@/lib/perfumes";
+import {
+  SAMPLE_PERFUMES,
+  clampPercent,
+  createPerfume,
+  filterPerfumes,
+  sortPerfumes,
+  wearPerfume,
+} from "@/lib/perfumes";
 
 describe("procenat u bočici", () => {
   it("ostaje u opsegu 0–100", () => {
@@ -48,5 +55,29 @@ describe("pretraga i filteri", () => {
       "Acqua di Giò",
     ]);
     expect(filterPerfumes(list, { query: "tom ford", time: "dan", season: "sve" })).toEqual([]);
+  });
+});
+
+describe("nošenje i sortiranje", () => {
+  const list = SAMPLE_PERFUMES.map(createPerfume);
+
+  it("jedno nošenje skida 5% i ne ide ispod nule", () => {
+    const [first] = list;
+    if (!first) throw new Error("nema probnih parfema");
+    expect(wearPerfume({ ...first, percent: 72 }).percent).toBe(67);
+    expect(wearPerfume({ ...first, percent: 3 }).percent).toBe(0);
+    expect(wearPerfume({ ...first, percent: 0 }).percent).toBe(0);
+  });
+
+  it("sortira po preostaloj količini i po nazivu", () => {
+    expect(sortPerfumes(list, "najmanje").map((p) => p.percent)).toEqual([12, 45, 72, 90]);
+    expect(sortPerfumes(list, "najvise").map((p) => p.percent)).toEqual([90, 72, 45, 12]);
+    expect(sortPerfumes(list, "naziv").map((p) => p.name)).toEqual([
+      "Acqua di Giò",
+      "Bleu de Chanel",
+      "Terre d'Hermès",
+      "Tobacco Vanille",
+    ]);
+    expect(sortPerfumes(list, "dodato")).toEqual(list);
   });
 });
