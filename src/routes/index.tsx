@@ -1,5 +1,5 @@
 import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
-import { Plus, Search, Sparkles, X } from "lucide-react";
+import { Plus, Search, Shuffle, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -7,6 +7,7 @@ import { z } from "zod";
 import { CollectionStats } from "@/components/perfume/CollectionStats";
 import { PerfumeCard } from "@/components/perfume/PerfumeCard";
 import { PerfumeForm } from "@/components/perfume/PerfumeForm";
+import { SuggestionCard } from "@/components/perfume/SuggestionCard";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -34,6 +35,7 @@ import {
   createPerfume,
   filterPerfumes,
   loadPerfumes,
+  pickSuggestion,
   savePerfumes,
   sortPerfumes,
   toSeasonFilter,
@@ -89,6 +91,7 @@ function Index() {
   // null dok se lista ne učita iz pregledača
   const [perfumes, setPerfumes] = useState<Perfume[] | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  const [suggestionId, setSuggestionId] = useState<string | null>(null);
 
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -153,6 +156,14 @@ function Index() {
 
   const list = perfumes ?? [];
   const visible = sortPerfumes(filterPerfumes(list, { query, time, season }), sort);
+  const suggestion = list.find((p) => p.id === suggestionId) ?? null;
+  const canReroll = visible.some((p) => p.id !== suggestionId);
+
+  // Predlog se bira iz trenutno prikazanih parfema (cela kolekcija kad nema filtera).
+  function handleSuggest() {
+    setSuggestionId(pickSuggestion(visible, suggestionId)?.id ?? null);
+  }
+
   const filtersActive = query.trim() !== "" || time !== ALL_TIMES || season !== ALL_SEASONS;
 
   return (
@@ -271,6 +282,22 @@ function Index() {
               </div>
             )}
           </section>
+        )}
+
+        {suggestion ? (
+          <SuggestionCard
+            perfume={suggestion}
+            canReroll={canReroll}
+            onReroll={handleSuggest}
+            onClose={() => setSuggestionId(null)}
+          />
+        ) : (
+          list.length > 0 && (
+            <Button className="mb-4 w-full" onClick={handleSuggest} disabled={visible.length === 0}>
+              <Shuffle className="size-4" />
+              Predloži za danas
+            </Button>
+          )
         )}
 
         {list.length > 0 && visible.length === 0 && (

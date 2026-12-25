@@ -6,6 +6,7 @@ import {
   collectionStats,
   createPerfume,
   filterPerfumes,
+  pickSuggestion,
   sortPerfumes,
   wearPerfume,
 } from "@/lib/perfumes";
@@ -99,5 +100,26 @@ describe("statistika kolekcije", () => {
 
   it("prazna kolekcija daje nule", () => {
     expect(collectionStats([])).toEqual({ count: 0, averagePercent: 0, lowCount: 0 });
+  });
+});
+
+describe("predlog za danas", () => {
+  const list = SAMPLE_PERFUMES.map(createPerfume);
+
+  it("bira samo iz prosleđene (filtrirane) liste", () => {
+    const summer = filterPerfumes(list, { query: "", time: "svi", season: "Leto" });
+    for (const r of [0, 0.5, 0.99]) {
+      expect(pickSuggestion(summer, null, () => r)?.name).toBe("Acqua di Giò");
+    }
+    expect(pickSuggestion([], null, () => 0)).toBeNull();
+  });
+
+  it("ponovno izvlačenje ne vraća isti parfem ako postoji drugi", () => {
+    const [first] = list;
+    if (!first) throw new Error("nema probnih parfema");
+    for (const r of [0, 0.3, 0.6, 0.99]) {
+      expect(pickSuggestion(list, first.id, () => r)?.id).not.toBe(first.id);
+    }
+    expect(pickSuggestion([first], first.id, () => 0)?.id).toBe(first.id);
   });
 });

@@ -169,6 +169,20 @@ export function collectionStats(list: Perfume[]): CollectionStats {
   };
 }
 
+/**
+ * Nasumično bira jedan parfem iz liste. Pri ponovnom izvlačenju preskače
+ * trenutni predlog kad god postoji bar još jedan kandidat.
+ */
+export function pickSuggestion(
+  list: Perfume[],
+  currentId: string | null = null,
+  random: () => number = Math.random,
+): Perfume | null {
+  const others = list.filter((p) => p.id !== currentId);
+  const pool = others.length > 0 ? others : list;
+  return pool[Math.floor(random() * pool.length)] ?? null;
+}
+
 export function loadPerfumes(): Perfume[] {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
