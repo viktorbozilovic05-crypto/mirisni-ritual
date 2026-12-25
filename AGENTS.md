@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- No backend, no sign-in: all data lives in the browser's localStorage, read and written only through `src/lib/perfumes.ts` (single source for types, validation and storage). Why: the user wants a fully local, single-page app.
+- All user-facing text is Serbian (Latin script), including shadcn defaults and error pages.

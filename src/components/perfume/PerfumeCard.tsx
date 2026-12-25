@@ -1,0 +1,98 @@
+import { Moon, Sun, SunMoon, Trash2 } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { TIME_LABELS, levelLabel, type Perfume } from "@/lib/perfumes";
+import { cn } from "@/lib/utils";
+
+const TIME_ICONS = { dan: Sun, veče: Moon, oba: SunMoon } as const;
+
+export function PerfumeCard({
+  perfume,
+  onDelete,
+}: {
+  perfume: Perfume;
+  onDelete: (id: string) => void;
+}) {
+  const low = perfume.percent <= 15;
+  const TimeIcon = TIME_ICONS[perfume.time];
+
+  return (
+    <li className="rounded-2xl border bg-card p-4 shadow-card">
+      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-4">
+        {/* Bočica sa nivoom */}
+        <div className="flex shrink-0 flex-col items-center" aria-hidden="true">
+          <div className="h-2 w-4 rounded-t-sm bg-primary" />
+          <div className="h-1 w-2 bg-primary/60" />
+          <div className="relative h-16 w-11 overflow-hidden rounded-lg border-2 border-primary/80 bg-muted">
+            <div
+              className={cn(
+                "absolute inset-x-0 bottom-0 transition-[height] duration-500",
+                low ? "bg-destructive/70" : "bg-level",
+              )}
+              style={{ height: `${perfume.percent}%` }}
+            />
+          </div>
+        </div>
+
+        <div className="min-w-0">
+          <p className="truncate text-xs font-medium uppercase tracking-widest text-muted-foreground">
+            {perfume.brand}
+          </p>
+          <h3 className="truncate font-display text-xl leading-tight text-foreground">
+            {perfume.name}
+          </h3>
+          <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
+            <span className="rounded-full bg-primary px-2.5 py-1 text-primary-foreground">
+              {perfume.concentration}
+            </span>
+            <span className="rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground">
+              {perfume.season}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground">
+              <TimeIcon className="size-3" />
+              {TIME_LABELS[perfume.time]}
+            </span>
+          </div>
+        </div>
+
+        <Button
+          variant="ghost"
+          size="icon"
+          className="-mr-2 -mt-2 shrink-0 text-muted-foreground hover:text-destructive"
+          onClick={() => onDelete(perfume.id)}
+          aria-label={`Obriši ${perfume.name}`}
+        >
+          <Trash2 className="size-4" />
+        </Button>
+      </div>
+
+      <div className="mt-4">
+        <div className="flex items-baseline justify-between text-sm">
+          <span className={cn(low ? "font-medium text-destructive" : "text-muted-foreground")}>
+            {levelLabel(perfume.percent)}
+          </span>
+          <span className="font-medium tabular-nums text-foreground">{perfume.percent}%</span>
+        </div>
+        <div
+          className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted"
+          role="progressbar"
+          aria-label="Preostala količina"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={perfume.percent}
+        >
+          <div
+            className={cn("h-full rounded-full", low ? "bg-destructive/70" : "bg-level")}
+            style={{ width: `${perfume.percent}%` }}
+          />
+        </div>
+      </div>
+
+      {perfume.note && (
+        <p className="mt-3 border-t pt-3 text-sm leading-relaxed text-muted-foreground">
+          {perfume.note}
+        </p>
+      )}
+    </li>
+  );
+}
