@@ -6,7 +6,10 @@ import {
   collectionStats,
   createPerfume,
   filterPerfumes,
+  normalizeSeasons,
+  parsePerfume,
   pickSuggestion,
+  seasonLabel,
   sortPerfumes,
   wearPerfume,
 } from "@/lib/perfumes";
@@ -53,10 +56,60 @@ describe("pretraga i filteri", () => {
   });
 
   it("filter po sezoni i kombinacija sa pretragom", () => {
-    expect(names(filterPerfumes(list, { query: "", time: "svi", season: "Leto" }))).toEqual([
-      "Acqua di Giò",
-    ]);
+    expect(
+      names(filterPerfumes(list, { query: "leto-nema", time: "svi", season: "Leto" })),
+    ).toEqual([]);
     expect(filterPerfumes(list, { query: "tom ford", time: "dan", season: "sve" })).toEqual([]);
+  });
+});
+
+describe("više sezona po parfemu", () => {
+  const list = SAMPLE_PERFUMES.map(createPerfume);
+  const names = (r: typeof list) => r.map((p) => p.name).sort();
+  const bySeason = (season: "Proleće" | "Leto" | "Jesen" | "Zima" | "Sve sezone") =>
+    names(filterPerfumes(list, { query: "", time: "svi", season }));
+
+  it("filter jedne sezone prikazuje i kombinacije i parfeme za sve sezone", () => {
+    expect(bySeason("Zima")).toEqual(["Bleu de Chanel", "Terre d'Hermès", "Tobacco Vanille"]);
+    expect(bySeason("Jesen")).toEqual(["Bleu de Chanel", "Terre d'Hermès"]);
+    expect(bySeason("Leto")).toEqual(["Acqua di Giò", "Bleu de Chanel"]);
+    expect(bySeason("Proleće")).toEqual(["Acqua di Giò", "Bleu de Chanel"]);
+  });
+
+  it("filter „Sve sezone“ prikazuje samo parfeme sa sve četiri sezone", () => {
+    expect(bySeason("Sve sezone")).toEqual(["Bleu de Chanel"]);
+  });
+
+  it("bilo koja kombinacija je dozvoljena i ispisuje se redom kroz godinu", () => {
+    expect(seasonLabel(["Zima", "Jesen"])).toBe("Jesen / Zima");
+    expect(seasonLabel(["Jesen", "Proleće"])).toBe("Proleće / Jesen");
+    expect(seasonLabel(["Leto"])).toBe("Leto");
+    expect(seasonLabel(["Zima", "Leto", "Proleće", "Jesen"])).toBe("Sve sezone");
+    expect(normalizeSeasons(["Zima", "Zima", "nepoznato"])).toEqual(["Zima"]);
+  });
+
+  it("stari zapis sa jednom sezonom ostaje čitljiv", () => {
+    const old = {
+      id: "1",
+      name: "A",
+      brand: "B",
+      concentration: "Eau de Parfum",
+      time: "dan",
+      percent: 50,
+      note: "",
+    };
+    expect(parsePerfume({ ...old, season: "Zima" })?.seasons).toEqual(["Zima"]);
+    expect(parsePerfume({ ...old, season: "Sve sezone" })?.seasons).toEqual([
+      "Proleće",
+      "Leto",
+      "Jesen",
+      "Zima",
+    ]);
+    expect(parsePerfume({ ...old, seasons: ["Zima", "Jesen"] })?.seasons).toEqual([
+      "Jesen",
+      "Zima",
+    ]);
+    expect(parsePerfume({ ...old, seasons: [] })).toBeNull();
   });
 });
 
@@ -107,7 +160,7 @@ describe("predlog za danas", () => {
   const list = SAMPLE_PERFUMES.map(createPerfume);
 
   it("bira samo iz prosleđene (filtrirane) liste", () => {
-    const summer = filterPerfumes(list, { query: "", time: "svi", season: "Leto" });
+    const summer = filterPerfumes(list, { query: "acqua", time: "svi", season: "Leto" });
     for (const r of [0, 0.5, 0.99]) {
       expect(pickSuggestion(summer, null, () => r)?.name).toBe("Acqua di Giò");
     }

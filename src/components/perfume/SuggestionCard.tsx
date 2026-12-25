@@ -1,7 +1,7 @@
 import { Shuffle, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { TIME_LABELS, type Perfume } from "@/lib/perfumes";
+import { TIME_LABELS, seasonLabel, type Perfume } from "@/lib/perfumes";
 
 export function SuggestionCard({
   perfume,
@@ -39,11 +39,13 @@ export function SuggestionCard({
       </div>
 
       <div className="mt-3 flex flex-wrap gap-1.5 text-xs">
-        {[perfume.concentration, perfume.season, TIME_LABELS[perfume.time]].map((tag) => (
-          <span key={tag} className="rounded-full bg-primary-foreground/15 px-2.5 py-1">
-            {tag}
-          </span>
-        ))}
+        {[perfume.concentration, seasonLabel(perfume.seasons), TIME_LABELS[perfume.time]].map(
+          (tag) => (
+            <span key={tag} className="rounded-full bg-primary-foreground/15 px-2.5 py-1">
+              {tag}
+            </span>
+          ),
+        )}
         <span className="rounded-full bg-primary-foreground/15 px-2.5 py-1 tabular-nums">
           Preostalo {perfume.percent}%
         </span>

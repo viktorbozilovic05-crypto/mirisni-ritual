@@ -1,7 +1,7 @@
 import { Minus, Moon, Sun, SunMoon, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { TIME_LABELS, WEAR_STEP, levelLabel, type Perfume } from "@/lib/perfumes";
+import { TIME_LABELS, WEAR_STEP, levelLabel, seasonLabel, type Perfume } from "@/lib/perfumes";
 import { cn } from "@/lib/utils";
 
 const TIME_ICONS = { dan: Sun, veče: Moon, oba: SunMoon } as const;
@@ -48,7 +48,7 @@ export function PerfumeCard({
               {perfume.concentration}
             </span>
             <span className="rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground">
-              {perfume.season}
+              {seasonLabel(perfume.seasons)}
             </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground">
               <TimeIcon className="size-3" />

@@ -28,7 +28,7 @@ import {
   ALL_SEASONS,
   ALL_TIMES,
   SAMPLE_PERFUMES,
-  SEASONS,
+  SEASON_FILTERS,
   SORTS,
   SORT_LABELS,
   TIMES,
@@ -250,7 +250,7 @@ function Index() {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={ALL_SEASONS}>Bilo koja sezona</SelectItem>
-                  {SEASONS.map((s) => (
+                  {SEASON_FILTERS.map((s) => (
                     <SelectItem key={s} value={s}>
                       {s}
                     </SelectItem>

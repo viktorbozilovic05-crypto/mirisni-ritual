@@ -7,7 +7,9 @@ export const CONCENTRATIONS = [
   "Eau de Cologne",
   "Eau Fraîche",
 ] as const;
-export const SEASONS = ["Proleće", "Leto", "Jesen", "Zima", "Sve sezone"] as const;
+export const SEASONS = ["Proleće", "Leto", "Jesen", "Zima"] as const;
+/** Naziv za parfem kome su označene sve četiri sezone. */
+export const ALL_YEAR = "Sve sezone";
 export const TIMES = ["dan", "veče", "oba"] as const;
 
 export type Concentration = (typeof CONCENTRATIONS)[number];
@@ -25,7 +27,8 @@ export interface Perfume {
   name: string;
   brand: string;
   concentration: Concentration;
-  season: Season;
+  /** Bar jedna sezona, bez duplikata, redom kroz godinu. */
+  seasons: Season[];
   time: TimeOfDay;
   percent: number;
   note: string;
@@ -51,26 +54,42 @@ function isOneOf<T extends string>(list: readonly T[], value: unknown): value is
   return typeof value === "string" && (list as readonly string[]).includes(value);
 }
 
-function parsePerfume(raw: unknown): Perfume | null {
+/**
+ * Sređuje listu sezona: izbacuje nepoznate i duple vrednosti i ređa ih kroz godinu.
+ * Prihvata i stari zapis sa jednom sezonom kao tekstom („Zima“ ili „Sve sezone“).
+ */
+export function normalizeSeasons(value: unknown): Season[] {
+  const raw: unknown[] = Array.isArray(value) ? value : [value];
+  if (raw.includes(ALL_YEAR)) return [...SEASONS];
+  return SEASONS.filter((s) => raw.includes(s));
+}
+
+/** „Jesen / Zima“; kad su označene sve četiri sezone piše „Sve sezone“. */
+export function seasonLabel(seasons: readonly Season[]): string {
+  const ordered = normalizeSeasons(seasons);
+  return ordered.length === SEASONS.length ? ALL_YEAR : ordered.join(" / ");
+}
+
+export function parsePerfume(raw: unknown): Perfume | null {
   if (typeof raw !== "object" || raw === null) return null;
   const r = raw as Record<string, unknown>;
   const id = r["id"];
   const name = r["name"];
   const brand = r["brand"];
   const concentration = r["concentration"];
-  const season = r["season"];
+  const seasons = normalizeSeasons(r["seasons"] ?? r["season"]);
   const time = r["time"];
   const note = r["note"];
   if (typeof id !== "string" || typeof name !== "string" || typeof brand !== "string") return null;
   if (!isOneOf(CONCENTRATIONS, concentration)) return null;
-  if (!isOneOf(SEASONS, season)) return null;
+  if (seasons.length === 0) return null;
   if (!isOneOf(TIMES, time)) return null;
   return {
     id,
     name,
     brand,
     concentration,
-    season,
+    seasons,
     time,
     percent: clampPercent(Number(r["percent"])),
     note: typeof note === "string" ? note : "",
@@ -80,7 +99,9 @@ function parsePerfume(raw: unknown): Perfume | null {
 export const ALL_TIMES = "svi";
 export const ALL_SEASONS = "sve";
 export type TimeFilter = TimeOfDay | typeof ALL_TIMES;
-export type SeasonFilter = Season | typeof ALL_SEASONS;
+/** Izbori u filteru sezone: četiri sezone i „Sve sezone“. */
+export const SEASON_FILTERS = [...SEASONS, ALL_YEAR] as const;
+export type SeasonFilter = (typeof SEASON_FILTERS)[number] | typeof ALL_SEASONS;
 
 export interface PerfumeFilters {
   query: string;
@@ -93,7 +114,7 @@ export function toTimeFilter(value: unknown): TimeFilter {
 }
 
 export function toSeasonFilter(value: unknown): SeasonFilter {
-  return isOneOf(SEASONS, value) ? value : ALL_SEASONS;
+  return isOneOf(SEASON_FILTERS, value) ? value : ALL_SEASONS;
 }
 
 /** Poređenje teksta bez razlike u veličini slova i dijakritici (Hermès = hermes). */
@@ -107,13 +128,19 @@ function normalizeText(value: string): string {
 
 /**
  * Pretraga gleda naziv i brend. Filteri „Dan“ i „Veče“ prikazuju i parfeme
- * označene kao „oba“; filter „Oba“ prikazuje samo njih. Sezona traži tačno poklapanje.
+ * označene kao „oba“; filter „Oba“ prikazuje samo njih. Filter jedne sezone prikazuje
+ * svaki parfem kome je ta sezona označena (i one za sve sezone); „Sve sezone“ samo
+ * parfeme sa sve četiri.
  */
 export function filterPerfumes(list: Perfume[], filters: PerfumeFilters): Perfume[] {
   const q = normalizeText(filters.query);
   return list.filter((p) => {
     if (filters.time !== ALL_TIMES && p.time !== filters.time && p.time !== "oba") return false;
-    if (filters.season !== ALL_SEASONS && p.season !== filters.season) return false;
+    if (filters.season === ALL_YEAR) {
+      if (p.seasons.length < SEASONS.length) return false;
+    } else if (filters.season !== ALL_SEASONS && !p.seasons.includes(filters.season)) {
+      return false;
+    }
     if (q === "") return true;
     return normalizeText(p.name).includes(q) || normalizeText(p.brand).includes(q);
   });
@@ -211,6 +238,7 @@ export function createPerfume(input: PerfumeInput): Perfume {
     brand: input.brand.trim(),
     note: input.note.trim(),
     percent: clampPercent(input.percent),
+    seasons: normalizeSeasons(input.seasons),
   };
 }
 
@@ -219,7 +247,7 @@ export const SAMPLE_PERFUMES: PerfumeInput[] = [
     name: "Terre d'Hermès",
     brand: "Hermès",
     concentration: "Eau de Toilette",
-    season: "Jesen",
+    seasons: ["Jesen", "Zima"],
     time: "dan",
     percent: 72,
     note: "Zemljan i citrusni, odličan za kancelariju.",
@@ -228,7 +256,7 @@ export const SAMPLE_PERFUMES: PerfumeInput[] = [
     name: "Bleu de Chanel",
     brand: "Chanel",
     concentration: "Eau de Parfum",
-    season: "Sve sezone",
+    seasons: [...SEASONS],
     time: "oba",
     percent: 45,
     note: "Siguran izbor za svaku priliku.",
@@ -237,7 +265,7 @@ export const SAMPLE_PERFUMES: PerfumeInput[] = [
     name: "Acqua di Giò",
     brand: "Giorgio Armani",
     concentration: "Eau de Toilette",
-    season: "Leto",
+    seasons: ["Proleće", "Leto"],
     time: "dan",
     percent: 12,
     note: "Svež i morski — treba uskoro dopuniti.",
@@ -246,7 +274,7 @@ export const SAMPLE_PERFUMES: PerfumeInput[] = [
     name: "Tobacco Vanille",
     brand: "Tom Ford",
     concentration: "Eau de Parfum",
-    season: "Zima",
+    seasons: ["Zima"],
     time: "veče",
     percent: 90,
     note: "Topao i sladak, za hladne večeri.",

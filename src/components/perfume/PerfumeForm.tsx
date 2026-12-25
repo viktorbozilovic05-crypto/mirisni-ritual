@@ -35,7 +35,7 @@ export function PerfumeForm({
   const [name, setName] = useState("");
   const [brand, setBrand] = useState("");
   const [concentration, setConcentration] = useState<Concentration>("Eau de Parfum");
-  const [season, setSeason] = useState<Season>("Sve sezone");
+  const [seasons, setSeasons] = useState<Season[]>([...SEASONS]);
   const [time, setTime] = useState<TimeOfDay>("oba");
   const [percent, setPercent] = useState(100);
   const [note, setNote] = useState("");
@@ -43,14 +43,20 @@ export function PerfumeForm({
 
   const nameError = name.trim() === "";
   const brandError = brand.trim() === "";
+  const seasonError = seasons.length === 0;
+  const allSeasons = seasons.length === SEASONS.length;
+
+  function toggleSeason(s: Season) {
+    setSeasons((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
+  }
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (nameError || brandError) {
+    if (nameError || brandError || seasonError) {
       setShowErrors(true);
       return;
     }
-    onSubmit({ name, brand, concentration, season, time, percent, note });
+    onSubmit({ name, brand, concentration, seasons, time, percent, note });
   }
 
   return (
@@ -65,7 +71,9 @@ export function PerfumeForm({
           maxLength={80}
           aria-invalid={showErrors && nameError}
         />
-        {showErrors && nameError && <p className="text-xs text-destructive">Unesite naziv parfema.</p>}
+        {showErrors && nameError && (
+          <p className="text-xs text-destructive">Unesite naziv parfema.</p>
+        )}
       </div>
 
       <div className="space-y-1.5">
@@ -81,37 +89,61 @@ export function PerfumeForm({
         {showErrors && brandError && <p className="text-xs text-destructive">Unesite brend.</p>}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="pf-conc">Tip / koncentracija</Label>
-          <Select value={concentration} onValueChange={(v) => setConcentration(v as Concentration)}>
-            <SelectTrigger id="pf-conc" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {CONCENTRATIONS.map((c) => (
-                <SelectItem key={c} value={c}>
-                  {c}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+      <div className="space-y-1.5">
+        <Label htmlFor="pf-conc">Tip / koncentracija</Label>
+        <Select value={concentration} onValueChange={(v) => setConcentration(v as Concentration)}>
+          <SelectTrigger id="pf-conc" className="w-full">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {CONCENTRATIONS.map((c) => (
+              <SelectItem key={c} value={c}>
+                {c}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="space-y-1.5">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+          <Label id="pf-season-label">Sezona</Label>
+          <button
+            type="button"
+            onClick={() => setSeasons([...SEASONS])}
+            disabled={allSeasons}
+            className="rounded-sm text-xs font-medium text-foreground underline underline-offset-4 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:text-muted-foreground disabled:no-underline"
+          >
+            Sve sezone
+          </button>
         </div>
-        <div className="space-y-1.5">
-          <Label htmlFor="pf-season">Sezona</Label>
-          <Select value={season} onValueChange={(v) => setSeason(v as Season)}>
-            <SelectTrigger id="pf-season" className="w-full">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {SEASONS.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {s}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div
+          role="group"
+          aria-labelledby="pf-season-label"
+          className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1"
+        >
+          {SEASONS.map((s) => (
+            <button
+              key={s}
+              type="button"
+              aria-pressed={seasons.includes(s)}
+              onClick={() => toggleSeason(s)}
+              className={cn(
+                "h-9 rounded-md text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                seasons.includes(s)
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {s}
+            </button>
+          ))}
         </div>
+        {showErrors && seasonError ? (
+          <p className="text-xs text-destructive">Izaberite bar jednu sezonu.</p>
+        ) : (
+          <p className="text-xs text-muted-foreground">Možete označiti jednu ili više sezona.</p>
+        )}
       </div>
 
       <div className="space-y-1.5">
