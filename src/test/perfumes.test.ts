@@ -31,9 +31,11 @@ describe("pretraga i filteri", () => {
     expect(filterPerfumes(list, { query: "", time: "svi", season: "sve" })).toHaveLength(4);
     expect(names(filterPerfumes(list, { query: "", time: "dan", season: "sve" }))).toEqual([
       "Acqua di Giò",
+      "Bleu de Chanel",
       "Terre d'Hermès",
     ]);
     expect(names(filterPerfumes(list, { query: "", time: "veče", season: "sve" }))).toEqual([
+      "Bleu de Chanel",
       "Tobacco Vanille",
     ]);
     expect(names(filterPerfumes(list, { query: "", time: "oba", season: "sve" }))).toEqual([
@@ -45,6 +47,6 @@ describe("pretraga i filteri", () => {
     expect(names(filterPerfumes(list, { query: "", time: "svi", season: "Leto" }))).toEqual([
       "Acqua di Giò",
     ]);
-    expect(filterPerfumes(list, { query: "chanel", time: "dan", season: "sve" })).toEqual([]);
+    expect(filterPerfumes(list, { query: "tom ford", time: "dan", season: "sve" })).toEqual([]);
   });
 });

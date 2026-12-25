@@ -106,13 +106,13 @@ function normalizeText(value: string): string {
 }
 
 /**
- * Pretraga gleda naziv i brend; filteri po vremenu dana i sezoni traže tačno
- * poklapanje (filter „Dan“ ne prikazuje parfeme označene kao „oba“).
+ * Pretraga gleda naziv i brend. Filteri „Dan“ i „Veče“ prikazuju i parfeme
+ * označene kao „oba“; filter „Oba“ prikazuje samo njih. Sezona traži tačno poklapanje.
  */
 export function filterPerfumes(list: Perfume[], filters: PerfumeFilters): Perfume[] {
   const q = normalizeText(filters.query);
   return list.filter((p) => {
-    if (filters.time !== ALL_TIMES && p.time !== filters.time) return false;
+    if (filters.time !== ALL_TIMES && p.time !== filters.time && p.time !== "oba") return false;
     if (filters.season !== ALL_SEASONS && p.season !== filters.season) return false;
     if (q === "") return true;
     return normalizeText(p.name).includes(q) || normalizeText(p.brand).includes(q);
