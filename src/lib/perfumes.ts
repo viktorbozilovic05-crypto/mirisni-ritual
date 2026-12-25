@@ -77,6 +77,48 @@ function parsePerfume(raw: unknown): Perfume | null {
   };
 }
 
+export const ALL_TIMES = "svi";
+export const ALL_SEASONS = "sve";
+export type TimeFilter = TimeOfDay | typeof ALL_TIMES;
+export type SeasonFilter = Season | typeof ALL_SEASONS;
+
+export interface PerfumeFilters {
+  query: string;
+  time: TimeFilter;
+  season: SeasonFilter;
+}
+
+export function toTimeFilter(value: unknown): TimeFilter {
+  return isOneOf(TIMES, value) ? value : ALL_TIMES;
+}
+
+export function toSeasonFilter(value: unknown): SeasonFilter {
+  return isOneOf(SEASONS, value) ? value : ALL_SEASONS;
+}
+
+/** Poređenje teksta bez razlike u veličini slova i dijakritici (Hermès = hermes). */
+function normalizeText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+/**
+ * Pretraga gleda naziv i brend; filteri po vremenu dana i sezoni traže tačno
+ * poklapanje (filter „Dan“ ne prikazuje parfeme označene kao „oba“).
+ */
+export function filterPerfumes(list: Perfume[], filters: PerfumeFilters): Perfume[] {
+  const q = normalizeText(filters.query);
+  return list.filter((p) => {
+    if (filters.time !== ALL_TIMES && p.time !== filters.time) return false;
+    if (filters.season !== ALL_SEASONS && p.season !== filters.season) return false;
+    if (q === "") return true;
+    return normalizeText(p.name).includes(q) || normalizeText(p.brand).includes(q);
+  });
+}
+
 export function loadPerfumes(): Perfume[] {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);

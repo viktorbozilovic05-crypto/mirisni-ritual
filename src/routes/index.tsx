@@ -1,7 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Plus, Sparkles } from "lucide-react";
+import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
+import { Plus, Search, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { z } from "zod";
 
 import { PerfumeCard } from "@/components/perfume/PerfumeCard";
 import { PerfumeForm } from "@/components/perfume/PerfumeForm";
@@ -13,20 +14,52 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  ALL_SEASONS,
+  ALL_TIMES,
   SAMPLE_PERFUMES,
+  SEASONS,
+  TIMES,
   createPerfume,
+  filterPerfumes,
   loadPerfumes,
   savePerfumes,
+  toSeasonFilter,
+  toTimeFilter,
   type Perfume,
   type PerfumeInput,
+  type TimeFilter,
 } from "@/lib/perfumes";
+import { cn } from "@/lib/utils";
 
 const TITLE = "Kolekcija parfema";
 const DESCRIPTION =
   "Vodite evidenciju o svojim parfemima, preostaloj količini i prilikama za nošenje.";
 
+const SEARCH_DEFAULTS = { q: "", vreme: ALL_TIMES as string, sezona: ALL_SEASONS as string };
+
+const searchSchema = z.object({
+  q: z.string().default(SEARCH_DEFAULTS.q).catch(SEARCH_DEFAULTS.q),
+  vreme: z.string().default(SEARCH_DEFAULTS.vreme).catch(SEARCH_DEFAULTS.vreme),
+  sezona: z.string().default(SEARCH_DEFAULTS.sezona).catch(SEARCH_DEFAULTS.sezona),
+});
+
+const TIME_FILTERS: { value: TimeFilter; label: string }[] = [
+  { value: ALL_TIMES, label: "Svi" },
+  ...TIMES.map((t) => ({ value: t, label: t === "oba" ? "Oba" : t === "dan" ? "Dan" : "Veče" })),
+];
+
 export const Route = createFileRoute("/")({
+  validateSearch: searchSchema,
+  search: { middlewares: [stripSearchParams(SEARCH_DEFAULTS)] },
   head: () => ({
     meta: [
       { title: TITLE },
@@ -52,6 +85,32 @@ function Index() {
   // null dok se lista ne učita iz pregledača
   const [perfumes, setPerfumes] = useState<Perfume[] | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  // Tekst pretrage se drži i lokalno da kucanje ostane glatko; adresa ga prati.
+  const [query, setQuery] = useState(search.q);
+  const time = toTimeFilter(search.vreme);
+  const season = toSeasonFilter(search.sezona);
+
+  function setSearch(patch: Partial<typeof SEARCH_DEFAULTS>) {
+    void navigate({
+      to: ".",
+      search: (prev) => ({ ...prev, ...patch }),
+      replace: true,
+      resetScroll: false,
+    });
+  }
+
+  function handleQuery(value: string) {
+    setQuery(value);
+    setSearch({ q: value });
+  }
+
+  function resetFilters() {
+    setQuery("");
+    setSearch(SEARCH_DEFAULTS);
+  }
 
   useEffect(() => {
     setPerfumes(loadPerfumes());
@@ -84,6 +143,8 @@ function Index() {
   }
 
   const list = perfumes ?? [];
+  const visible = filterPerfumes(list, { query, time, season });
+  const filtersActive = query.trim() !== "" || time !== ALL_TIMES || season !== ALL_SEASONS;
 
   return (
     <div className="min-h-dvh bg-background">
@@ -127,8 +188,79 @@ function Index() {
         )}
 
         {list.length > 0 && (
+          <section aria-label="Pretraga i filteri" className="mb-4 space-y-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="search"
+                value={query}
+                onChange={(e) => handleQuery(e.target.value)}
+                placeholder="Pretraži po nazivu ili brendu"
+                aria-label="Pretraga po nazivu ili brendu"
+                className="h-10 pl-9"
+              />
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_12rem]">
+              <div
+                role="radiogroup"
+                aria-label="Vreme dana"
+                className="grid grid-cols-4 gap-1 rounded-lg bg-muted p-1"
+              >
+                {TIME_FILTERS.map((f) => (
+                  <button
+                    key={f.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={time === f.value}
+                    onClick={() => setSearch({ vreme: f.value })}
+                    className={cn(
+                      "h-8 rounded-md text-sm font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                      time === f.value
+                        ? "bg-primary text-primary-foreground shadow-xs"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+              <Select value={season} onValueChange={(v) => setSearch({ sezona: v })}>
+                <SelectTrigger aria-label="Sezona" className="h-10 w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL_SEASONS}>Bilo koja sezona</SelectItem>
+                  {SEASONS.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {s}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {filtersActive && (
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 pt-1">
+                <p className="text-xs text-muted-foreground" role="status">
+                  Prikazano {visible.length} od {list.length}
+                </p>
+                <Button variant="ghost" size="sm" onClick={resetFilters}>
+                  <X className="size-4" />
+                  Poništi filtere
+                </Button>
+              </div>
+            )}
+          </section>
+        )}
+
+        {list.length > 0 && visible.length === 0 && (
+          <p className="rounded-2xl border border-dashed px-6 py-10 text-center text-sm text-muted-foreground">
+            Nijedan parfem ne odgovara pretrazi i filterima.
+          </p>
+        )}
+
+        {visible.length > 0 && (
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {list.map((p) => (
+            {visible.map((p) => (
               <PerfumeCard key={p.id} perfume={p} onDelete={handleDelete} />
             ))}
           </ul>
