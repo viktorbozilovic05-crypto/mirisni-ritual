@@ -1,7 +1,14 @@
-import { Minus, Moon, Sun, SunMoon, Trash2 } from "lucide-react";
+import { Minus, Moon, Pencil, Sun, SunMoon, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { TIME_LABELS, WEAR_STEP, levelLabel, seasonLabel, type Perfume } from "@/lib/perfumes";
+import {
+  TIME_LABELS,
+  WEAR_STEP,
+  formatVolume,
+  levelLabel,
+  seasonLabel,
+  type Perfume,
+} from "@/lib/perfumes";
 import { cn } from "@/lib/utils";
 
 const TIME_ICONS = { dan: Sun, veče: Moon, oba: SunMoon } as const;
@@ -9,9 +16,11 @@ const TIME_ICONS = { dan: Sun, veče: Moon, oba: SunMoon } as const;
 export function PerfumeCard({
   perfume,
   onDelete,
+  onEdit,
   onWear,
 }: {
   perfume: Perfume;
+  onEdit: (id: string) => void;
   onDelete: (id: string) => void;
   onWear: (id: string) => void;
 }) {
@@ -47,6 +56,11 @@ export function PerfumeCard({
             <span className="rounded-full bg-primary px-2.5 py-1 text-primary-foreground">
               {perfume.concentration}
             </span>
+            {perfume.volumeMl !== null && (
+              <span className="rounded-full bg-secondary px-2.5 py-1 tabular-nums text-secondary-foreground">
+                {formatVolume(perfume.volumeMl)}
+              </span>
+            )}
             <span className="rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground">
               {seasonLabel(perfume.seasons)}
             </span>
@@ -57,15 +71,26 @@ export function PerfumeCard({
           </div>
         </div>
 
-        <Button
-          variant="ghost"
-          size="icon"
-          className="-mr-2 -mt-2 shrink-0 text-muted-foreground hover:text-destructive"
-          onClick={() => onDelete(perfume.id)}
-          aria-label={`Obriši ${perfume.name}`}
-        >
-          <Trash2 className="size-4" />
-        </Button>
+        <div className="-mr-2 -mt-2 flex shrink-0 flex-col">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-muted-foreground hover:text-destructive"
+            onClick={() => onDelete(perfume.id)}
+            aria-label={`Obriši ${perfume.name}`}
+          >
+            <Trash2 className="size-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-muted-foreground hover:text-foreground"
+            onClick={() => onEdit(perfume.id)}
+            aria-label={`Izmeni ${perfume.name}`}
+          >
+            <Pencil className="size-4" />
+          </Button>
+        </div>
       </div>
 
       <div className="mt-4">

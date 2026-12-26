@@ -31,6 +31,8 @@ export interface Perfume {
   seasons: Season[];
   time: TimeOfDay;
   percent: number;
+  /** Zapremina bočice u ml; null kod parfema sačuvanih pre uvođenja zapremine. */
+  volumeMl: number | null;
   note: string;
 }
 
@@ -70,6 +72,85 @@ export function seasonLabel(seasons: readonly Season[]): string {
   return ordered.length === SEASONS.length ? ALL_YEAR : ordered.join(" / ");
 }
 
+/** Standardne zapremine (ml) koje su uvek ponuđene u izboru. */
+export const STANDARD_VOLUMES = [30, 50, 75, 100, 125, 150, 200] as const;
+export const DEFAULT_VOLUME = 100;
+export const MIN_VOLUME = 0.5;
+export const MAX_VOLUME = 1000;
+
+/** Zapremine specifične za brend; `aliases` su drugi uobičajeni načini pisanja. */
+const BRAND_VOLUMES: { brand: string; aliases?: string[]; volumes: number[] }[] = [
+  { brand: "Armaf", volumes: [105] },
+  { brand: "Mancera", volumes: [60, 120] },
+  { brand: "Montale", volumes: [60, 120] },
+  { brand: "Dior", aliases: ["Christian Dior"], volumes: [60, 300] },
+  { brand: "Jean Paul Gaultier", aliases: ["JPG"], volumes: [40] },
+  { brand: "Viktor & Rolf", aliases: ["Viktor and Rolf", "Viktor i Rolf"], volumes: [90, 180] },
+  { brand: "Maison Francis Kurkdjian", aliases: ["MFK", "Francis Kurkdjian"], volumes: [35, 70] },
+  { brand: "Lattafa", volumes: [80, 110] },
+  { brand: "Afnan", volumes: [80, 110] },
+  { brand: "Carolina Herrera", volumes: [80, 110] },
+  { brand: "Paco Rabanne", aliases: ["Rabanne"], volumes: [80, 110] },
+  { brand: "Tom Ford", volumes: [250] },
+  { brand: "Creed", volumes: [65, 120, 500] },
+  { brand: "Yves Saint Laurent", aliases: ["YSL", "Saint Laurent"], volumes: [90] },
+  { brand: "Versace", volumes: [90] },
+  { brand: "Giorgio Armani", aliases: ["Armani"], volumes: [180] },
+];
+
+/** Ključ brenda: bez velikih slova, akcenata, razmaka i znakova („Viktor&Rolf“ = „viktor & rolf“). */
+function brandKey(value: string): string {
+  return normalizeText(value).replace(/[^a-z0-9]/g, "");
+}
+
+export interface VolumeOption {
+  ml: number;
+  /** Naziv brenda kad je zapremina specifična za njega; null za standardne. */
+  brand: string | null;
+  label: string;
+}
+
+/** „100 ml“, „7,5 ml“. */
+export function formatVolume(ml: number): string {
+  return `${String(ml).replace(".", ",")} ml`;
+}
+
+/** Standardne zapremine i, za prepoznat brend, njegove dodatne — poređane od najmanje. */
+export function volumeOptions(brandName: string): VolumeOption[] {
+  const key = brandKey(brandName);
+  const match =
+    key === ""
+      ? undefined
+      : BRAND_VOLUMES.find((b) => [b.brand, ...(b.aliases ?? [])].some((n) => brandKey(n) === key));
+  const options: VolumeOption[] = STANDARD_VOLUMES.map((ml) => ({
+    ml,
+    brand: null,
+    label: formatVolume(ml),
+  }));
+  for (const ml of match?.volumes ?? []) {
+    if (options.some((o) => o.ml === ml)) continue;
+    options.push({
+      ml,
+      brand: match?.brand ?? null,
+      label: `${formatVolume(ml)} (${match?.brand ?? ""})`,
+    });
+  }
+  return options.sort((a, b) => a.ml - b.ml);
+}
+
+/** Čita zapreminu iz broja ili teksta („7,5“); null ako nije između 0,5 i 1000 ml. */
+export function parseVolume(value: unknown): number | null {
+  const n =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim() !== ""
+        ? Number(value.trim().replace(",", "."))
+        : Number.NaN;
+  if (!Number.isFinite(n)) return null;
+  const rounded = Math.round(n * 10) / 10;
+  return rounded >= MIN_VOLUME && rounded <= MAX_VOLUME ? rounded : null;
+}
+
 export function parsePerfume(raw: unknown): Perfume | null {
   if (typeof raw !== "object" || raw === null) return null;
   const r = raw as Record<string, unknown>;
@@ -92,6 +173,7 @@ export function parsePerfume(raw: unknown): Perfume | null {
     seasons,
     time,
     percent: clampPercent(Number(r["percent"])),
+    volumeMl: parseVolume(r["volumeMl"]),
     note: typeof note === "string" ? note : "",
   };
 }
@@ -230,6 +312,11 @@ export function savePerfumes(list: Perfume[]): void {
   }
 }
 
+/** Izmena postojećeg parfema: isti identitet i mesto u listi, novi podaci. */
+export function updatePerfume(perfume: Perfume, input: PerfumeInput): Perfume {
+  return { ...createPerfume(input), id: perfume.id };
+}
+
 export function createPerfume(input: PerfumeInput): Perfume {
   return {
     ...input,
@@ -239,6 +326,7 @@ export function createPerfume(input: PerfumeInput): Perfume {
     note: input.note.trim(),
     percent: clampPercent(input.percent),
     seasons: normalizeSeasons(input.seasons),
+    volumeMl: parseVolume(input.volumeMl),
   };
 }
 
@@ -250,6 +338,7 @@ export const SAMPLE_PERFUMES: PerfumeInput[] = [
     seasons: ["Jesen", "Zima"],
     time: "dan",
     percent: 72,
+    volumeMl: 100,
     note: "Zemljan i citrusni, odličan za kancelariju.",
   },
   {
@@ -259,6 +348,7 @@ export const SAMPLE_PERFUMES: PerfumeInput[] = [
     seasons: [...SEASONS],
     time: "oba",
     percent: 45,
+    volumeMl: 100,
     note: "Siguran izbor za svaku priliku.",
   },
   {
@@ -268,6 +358,7 @@ export const SAMPLE_PERFUMES: PerfumeInput[] = [
     seasons: ["Proleće", "Leto"],
     time: "dan",
     percent: 12,
+    volumeMl: 100,
     note: "Svež i morski — treba uskoro dopuniti.",
   },
   {
@@ -277,6 +368,7 @@ export const SAMPLE_PERFUMES: PerfumeInput[] = [
     seasons: ["Zima"],
     time: "veče",
     percent: 90,
+    volumeMl: 50,
     note: "Topao i sladak, za hladne večeri.",
   },
 ];

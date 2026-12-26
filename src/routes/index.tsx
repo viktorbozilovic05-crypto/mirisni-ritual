@@ -41,6 +41,7 @@ import {
   toSeasonFilter,
   toSortOrder,
   toTimeFilter,
+  updatePerfume,
   wearPerfume,
   type Perfume,
   type PerfumeInput,
@@ -91,6 +92,8 @@ function Index() {
   // null dok se lista ne učita iz pregledača
   const [perfumes, setPerfumes] = useState<Perfume[] | null>(null);
   const [formOpen, setFormOpen] = useState(false);
+  // Parfem koji se trenutno menja; null kad forma dodaje novi.
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [suggestionId, setSuggestionId] = useState<string | null>(null);
 
   const search = Route.useSearch();
@@ -135,6 +138,22 @@ function Index() {
     toast.success("Parfem je dodat u kolekciju.");
   }
 
+  function openAdd() {
+    setEditingId(null);
+    setFormOpen(true);
+  }
+
+  function handleEdit(id: string) {
+    setEditingId(id);
+    setFormOpen(true);
+  }
+
+  function handleSave(input: PerfumeInput) {
+    update((perfumes ?? []).map((p) => (p.id === editingId ? updatePerfume(p, input) : p)));
+    setFormOpen(false);
+    toast.success("Izmene su sačuvane.");
+  }
+
   function handleDelete(id: string) {
     const before = perfumes ?? [];
     const removed = before.find((p) => p.id === id);
@@ -156,6 +175,7 @@ function Index() {
 
   const list = perfumes ?? [];
   const visible = sortPerfumes(filterPerfumes(list, { query, time, season }), sort);
+  const editing = list.find((p) => p.id === editingId) ?? null;
   const suggestion = list.find((p) => p.id === suggestionId) ?? null;
   const canReroll = visible.some((p) => p.id !== suggestionId);
 
@@ -176,7 +196,7 @@ function Index() {
             </h1>
             {perfumes === null && <p className="text-xs text-muted-foreground">Učitavanje…</p>}
           </div>
-          <Button onClick={() => setFormOpen(true)} className="shrink-0">
+          <Button onClick={openAdd} className="shrink-0">
             <Plus className="size-4" />
             Dodaj
           </Button>
@@ -194,7 +214,7 @@ function Index() {
               Dodajte svoj prvi parfem ili ubacite nekoliko probnih da vidite kako sve izgleda.
             </p>
             <div className="mt-6 flex w-full max-w-xs flex-col gap-2">
-              <Button onClick={() => setFormOpen(true)}>
+              <Button onClick={openAdd}>
                 <Plus className="size-4" />
                 Dodaj parfem
               </Button>
@@ -309,7 +329,13 @@ function Index() {
         {visible.length > 0 && (
           <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {visible.map((p) => (
-              <PerfumeCard key={p.id} perfume={p} onDelete={handleDelete} onWear={handleWear} />
+              <PerfumeCard
+                key={p.id}
+                perfume={p}
+                onDelete={handleDelete}
+                onEdit={handleEdit}
+                onWear={handleWear}
+              />
             ))}
           </ul>
         )}
@@ -318,10 +344,21 @@ function Index() {
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
         <DialogContent className="max-h-dvh overflow-y-auto sm:max-h-[90dvh]">
           <DialogHeader className="text-left">
-            <DialogTitle className="font-display text-2xl font-normal">Novi parfem</DialogTitle>
+            <DialogTitle className="font-display text-2xl font-normal">
+              {editing ? "Izmena parfema" : "Novi parfem"}
+            </DialogTitle>
             <DialogDescription>Podaci se čuvaju samo u ovom pregledaču.</DialogDescription>
           </DialogHeader>
-          <PerfumeForm onSubmit={handleAdd} onCancel={() => setFormOpen(false)} />
+          {editing ? (
+            <PerfumeForm
+              key={editing.id}
+              initial={editing}
+              onSubmit={handleSave}
+              onCancel={() => setFormOpen(false)}
+            />
+          ) : (
+            <PerfumeForm key="novi" onSubmit={handleAdd} onCancel={() => setFormOpen(false)} />
+          )}
         </DialogContent>
       </Dialog>
     </div>

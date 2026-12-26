@@ -14,32 +14,63 @@ import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import {
   CONCENTRATIONS,
+  DEFAULT_VOLUME,
+  MAX_VOLUME,
   SEASONS,
   TIMES,
   TIME_LABELS,
   clampPercent,
+  parseVolume,
+  volumeOptions,
   type Concentration,
+  type Perfume,
   type PerfumeInput,
   type Season,
   type TimeOfDay,
 } from "@/lib/perfumes";
 import { cn } from "@/lib/utils";
 
+const CUSTOM_VOLUME = "druga";
+
 export function PerfumeForm({
+  initial,
   onSubmit,
   onCancel,
 }: {
+  /** Parfem koji se menja; bez njega forma dodaje novi. */
+  initial?: Perfume;
   onSubmit: (input: PerfumeInput) => void;
   onCancel: () => void;
 }) {
-  const [name, setName] = useState("");
-  const [brand, setBrand] = useState("");
-  const [concentration, setConcentration] = useState<Concentration>("Eau de Parfum");
-  const [seasons, setSeasons] = useState<Season[]>([...SEASONS]);
-  const [time, setTime] = useState<TimeOfDay>("oba");
-  const [percent, setPercent] = useState(100);
-  const [note, setNote] = useState("");
+  const [name, setName] = useState(initial?.name ?? "");
+  const [brand, setBrand] = useState(initial?.brand ?? "");
+  const [concentration, setConcentration] = useState<Concentration>(
+    initial?.concentration ?? "Eau de Parfum",
+  );
+  const [seasons, setSeasons] = useState<Season[]>(initial?.seasons ?? [...SEASONS]);
+  const [time, setTime] = useState<TimeOfDay>(initial?.time ?? "oba");
+  const [percent, setPercent] = useState(initial?.percent ?? 100);
+  const [note, setNote] = useState(initial?.note ?? "");
   const [showErrors, setShowErrors] = useState(false);
+  // Zapremina: izabrana iz liste ili ručno upisana („Druga vrednost“).
+  const [volume, setVolume] = useState<number>(initial?.volumeMl ?? DEFAULT_VOLUME);
+  const [customVolume, setCustomVolume] = useState<string | null>(null);
+
+  const volumes = volumeOptions(brand);
+  // Ako izabrana zapremina više nije u listi (npr. brend je promenjen), ostaje kao ručni unos.
+  const volumeIsCustom = customVolume !== null || !volumes.some((o) => o.ml === volume);
+  const volumeText = customVolume ?? String(volume).replace(".", ",");
+  const volumeMl = volumeIsCustom ? parseVolume(volumeText) : volume;
+  const volumeError = volumeMl === null;
+
+  function handleVolumeSelect(value: string) {
+    if (value === CUSTOM_VOLUME) {
+      setCustomVolume(volumeText);
+      return;
+    }
+    setVolume(Number(value));
+    setCustomVolume(null);
+  }
 
   const nameError = name.trim() === "";
   const brandError = brand.trim() === "";
@@ -52,11 +83,11 @@ export function PerfumeForm({
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (nameError || brandError || seasonError) {
+    if (nameError || brandError || seasonError || volumeError) {
       setShowErrors(true);
       return;
     }
-    onSubmit({ name, brand, concentration, seasons, time, percent, note });
+    onSubmit({ name, brand, concentration, seasons, time, percent, volumeMl, note });
   }
 
   return (
@@ -103,6 +134,49 @@ export function PerfumeForm({
             ))}
           </SelectContent>
         </Select>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="pf-volume">Zapremina bočice</Label>
+        <div className={cn("grid gap-2", volumeIsCustom && "grid-cols-[minmax(0,1fr)_auto]")}>
+          <Select
+            value={volumeIsCustom ? CUSTOM_VOLUME : String(volume)}
+            onValueChange={handleVolumeSelect}
+          >
+            <SelectTrigger id="pf-volume" className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {volumes.map((o) => (
+                <SelectItem key={o.ml} value={String(o.ml)}>
+                  {o.label}
+                </SelectItem>
+              ))}
+              <SelectItem value={CUSTOM_VOLUME}>Druga vrednost…</SelectItem>
+            </SelectContent>
+          </Select>
+          {volumeIsCustom && (
+            <div className="flex items-center gap-1">
+              <Input
+                type="text"
+                inputMode="decimal"
+                value={volumeText}
+                onChange={(e) => setCustomVolume(e.target.value)}
+                placeholder="npr. 10"
+                maxLength={6}
+                aria-label="Zapremina u ml"
+                aria-invalid={showErrors && volumeError}
+                className="w-20 text-right tabular-nums"
+              />
+              <span className="text-sm text-muted-foreground">ml</span>
+            </div>
+          )}
+        </div>
+        {showErrors && volumeError && (
+          <p className="text-xs text-destructive">
+            Unesite zapreminu između 0,5 i {MAX_VOLUME} ml.
+          </p>
+        )}
       </div>
 
       <div className="space-y-1.5">

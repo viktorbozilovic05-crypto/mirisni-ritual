@@ -8,9 +8,12 @@ import {
   filterPerfumes,
   normalizeSeasons,
   parsePerfume,
+  parseVolume,
   pickSuggestion,
   seasonLabel,
   sortPerfumes,
+  updatePerfume,
+  volumeOptions,
   wearPerfume,
 } from "@/lib/perfumes";
 
@@ -110,6 +113,95 @@ describe("više sezona po parfemu", () => {
       "Zima",
     ]);
     expect(parsePerfume({ ...old, seasons: [] })).toBeNull();
+  });
+});
+
+describe("zapremina bočice", () => {
+  const labels = (brand: string) => volumeOptions(brand).map((o) => o.label);
+  const extra = (brand: string) =>
+    volumeOptions(brand)
+      .filter((o) => o.brand !== null)
+      .map((o) => o.ml);
+  const STANDARD = ["30 ml", "50 ml", "75 ml", "100 ml", "125 ml", "150 ml", "200 ml"];
+
+  it("standardne zapremine su uvek ponuđene", () => {
+    expect(labels("")).toEqual(STANDARD);
+    expect(labels("Nepoznat brend")).toEqual(STANDARD);
+    for (const l of STANDARD) expect(labels("Creed")).toContain(l);
+  });
+
+  it("brend otključava svoje zapremine sa oznakom, bez obzira na velika i mala slova", () => {
+    expect(labels("armaf")).toContain("105 ml (Armaf)");
+    expect(labels("  ARMAF ")).toContain("105 ml (Armaf)");
+    expect(labels("tom ford")).toContain("250 ml (Tom Ford)");
+  });
+
+  it("svaki brend dobija baš svoje zapremine", () => {
+    const expected: Record<string, number[]> = {
+      Armaf: [105],
+      Mancera: [60, 120],
+      Montale: [60, 120],
+      Dior: [60, 300],
+      "Jean Paul Gaultier": [40],
+      "Viktor & Rolf": [90, 180],
+      "Maison Francis Kurkdjian": [35, 70],
+      Lattafa: [80, 110],
+      Afnan: [80, 110],
+      "Carolina Herrera": [80, 110],
+      "Paco Rabanne": [80, 110],
+      "Tom Ford": [250],
+      Creed: [65, 120, 500],
+      "Yves Saint Laurent": [90],
+      Versace: [90],
+      "Giorgio Armani": [180],
+    };
+    for (const [brand, volumes] of Object.entries(expected)) {
+      expect(extra(brand.toUpperCase()), brand).toEqual(volumes);
+    }
+  });
+
+  it("ručni unos prihvata dekante i odbija besmislene vrednosti", () => {
+    expect(parseVolume("5")).toBe(5);
+    expect(parseVolume("7,5")).toBe(7.5);
+    expect(parseVolume(10)).toBe(10);
+    expect(parseVolume("")).toBeNull();
+    expect(parseVolume("abc")).toBeNull();
+    expect(parseVolume("0")).toBeNull();
+    expect(parseVolume("5000")).toBeNull();
+  });
+
+  it("zapremina se čuva uz parfem, a stari zapis bez nje ostaje čitljiv", () => {
+    const [first] = SAMPLE_PERFUMES;
+    if (!first) throw new Error("nema probnih parfema");
+    const saved = JSON.parse(JSON.stringify(createPerfume({ ...first, volumeMl: 105 }))) as unknown;
+    expect(parsePerfume(saved)?.volumeMl).toBe(105);
+    const old = {
+      id: "1",
+      name: "A",
+      brand: "B",
+      concentration: "Eau de Parfum",
+      season: "Zima",
+      time: "dan",
+      percent: 50,
+      note: "",
+    };
+    expect(parsePerfume(old)?.volumeMl).toBeNull();
+  });
+});
+
+describe("izmena parfema", () => {
+  it("menja podatke, a zadržava isti parfem", () => {
+    const [first] = SAMPLE_PERFUMES;
+    if (!first) throw new Error("nema probnih parfema");
+    const original = createPerfume(first);
+    const changed = updatePerfume(original, {
+      ...first,
+      name: " Novo ime ",
+      volumeMl: 60,
+      percent: 30,
+    });
+    expect(changed.id).toBe(original.id);
+    expect(changed).toMatchObject({ name: "Novo ime", volumeMl: 60, percent: 30 });
   });
 });
 
