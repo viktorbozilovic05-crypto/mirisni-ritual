@@ -1,10 +1,11 @@
 import { createFileRoute, stripSearchParams } from "@tanstack/react-router";
-import { Plus, Search, Shuffle, Sparkles, X } from "lucide-react";
+import { Plus, Scale, Search, Shuffle, Sparkles, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 
 import { CollectionStats } from "@/components/perfume/CollectionStats";
+import { CompareView } from "@/components/perfume/CompareView";
 import { PerfumeCard } from "@/components/perfume/PerfumeCard";
 import { PerfumeForm } from "@/components/perfume/PerfumeForm";
 import { SuggestionCard } from "@/components/perfume/SuggestionCard";
@@ -27,6 +28,7 @@ import {
 import {
   ALL_SEASONS,
   ALL_TIMES,
+  MAX_COMPARE,
   SAMPLE_PERFUMES,
   SEASON_FILTERS,
   SORTS,
@@ -38,6 +40,7 @@ import {
   pickSuggestion,
   savePerfumes,
   sortPerfumes,
+  toggleCompare,
   toSeasonFilter,
   toSortOrder,
   toTimeFilter,
@@ -95,6 +98,9 @@ function Index() {
   // Parfem koji se trenutno menja; null kad forma dodaje novi.
   const [editingId, setEditingId] = useState<string | null>(null);
   const [suggestionId, setSuggestionId] = useState<string | null>(null);
+  // Parfemi označeni za poređenje (najviše dva) i da li je poređenje otvoreno.
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [compareOpen, setCompareOpen] = useState(false);
 
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
@@ -169,6 +175,15 @@ function Index() {
     update((perfumes ?? []).map((p) => (p.id === id ? wearPerfume(p) : p)));
   }
 
+  function handleCompare(id: string) {
+    setCompareIds(
+      toggleCompare(
+        compared.map((p) => p.id),
+        id,
+      ),
+    );
+  }
+
   function handleSeed() {
     update(SAMPLE_PERFUMES.map(createPerfume));
   }
@@ -177,6 +192,11 @@ function Index() {
   const visible = sortPerfumes(filterPerfumes(list, { query, time, season }), sort);
   const editing = list.find((p) => p.id === editingId) ?? null;
   const suggestion = list.find((p) => p.id === suggestionId) ?? null;
+  // Obrisani parfemi ispadaju iz poređenja.
+  const compared = compareIds
+    .map((id) => list.find((p) => p.id === id))
+    .filter((p): p is Perfume => p !== undefined);
+  const compareFull = compared.length >= MAX_COMPARE;
   const canReroll = visible.some((p) => p.id !== suggestionId);
 
   // Predlog se bira iz trenutno prikazanih parfema (cela kolekcija kad nema filtera).
@@ -203,7 +223,7 @@ function Index() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-4 py-5 pb-16">
+      <main className={cn("mx-auto max-w-3xl px-4 py-5", compared.length > 0 ? "pb-28" : "pb-16")}>
         {perfumes !== null && list.length === 0 && (
           <div className="mt-10 flex flex-col items-center rounded-2xl border border-dashed px-6 py-12 text-center">
             <div className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
@@ -335,11 +355,61 @@ function Index() {
                 onDelete={handleDelete}
                 onEdit={handleEdit}
                 onWear={handleWear}
+                compared={compareIds.includes(p.id)}
+                compareFull={compareFull}
+                onCompare={handleCompare}
               />
             ))}
           </ul>
         )}
       </main>
+
+      {compared.length > 0 && (
+        <section
+          aria-label="Poređenje"
+          className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 backdrop-blur-md"
+        >
+          <div className="mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 px-4 py-3">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-foreground" role="status">
+                Izabrano {compared.length} od {MAX_COMPARE}
+              </p>
+              <p className="truncate text-xs text-muted-foreground">
+                {compareFull
+                  ? compared.map((p) => p.name).join(" · ")
+                  : "Izaberite još jedan parfem"}
+              </p>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="shrink-0 text-muted-foreground"
+              onClick={() => setCompareIds([])}
+              aria-label="Poništi izbor za poređenje"
+            >
+              <X className="size-4" />
+            </Button>
+            <Button
+              className="shrink-0"
+              disabled={!compareFull}
+              onClick={() => setCompareOpen(true)}
+            >
+              <Scale className="size-4" />
+              Uporedi
+            </Button>
+          </div>
+        </section>
+      )}
+
+      <Dialog open={compareOpen && compareFull} onOpenChange={setCompareOpen}>
+        <DialogContent className="max-h-dvh overflow-y-auto sm:max-h-[90dvh]">
+          <DialogHeader className="text-left">
+            <DialogTitle className="font-display text-2xl font-normal">Poređenje</DialogTitle>
+            <DialogDescription>Dva izabrana parfema, jedan pored drugog.</DialogDescription>
+          </DialogHeader>
+          <CompareView perfumes={compared} />
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
         <DialogContent className="max-h-dvh overflow-y-auto sm:max-h-[90dvh]">

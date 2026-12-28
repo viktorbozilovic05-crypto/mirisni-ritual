@@ -292,6 +292,16 @@ export function pickSuggestion(
   return pool[Math.floor(random() * pool.length)] ?? null;
 }
 
+// Najviše dva parfema mogu biti označena za poređenje.
+export const MAX_COMPARE = 2;
+
+// Označava ili skida oznaku; treći parfem se ne dodaje dok se jedno mesto ne oslobodi.
+export function toggleCompare(ids: readonly string[], id: string): string[] {
+  if (ids.includes(id)) return ids.filter((x) => x !== id);
+  if (ids.length >= MAX_COMPARE) return [...ids];
+  return [...ids, id];
+}
+
 export function loadPerfumes(): Perfume[] {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);

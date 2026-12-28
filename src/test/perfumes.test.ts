@@ -12,6 +12,7 @@ import {
   pickSuggestion,
   seasonLabel,
   sortPerfumes,
+  toggleCompare,
   updatePerfume,
   volumeOptions,
   wearPerfume,
@@ -266,5 +267,18 @@ describe("predlog za danas", () => {
       expect(pickSuggestion(list, first.id, () => r)?.id).not.toBe(first.id);
     }
     expect(pickSuggestion([first], first.id, () => 0)?.id).toBe(first.id);
+  });
+});
+
+describe("poređenje", () => {
+  it("dozvoljava najviše dva označena parfema", () => {
+    expect(toggleCompare([], "a")).toEqual(["a"]);
+    expect(toggleCompare(["a"], "b")).toEqual(["a", "b"]);
+    expect(toggleCompare(["a", "b"], "c")).toEqual(["a", "b"]);
+  });
+
+  it("ponovni izbor skida oznaku i oslobađa mesto", () => {
+    expect(toggleCompare(["a", "b"], "a")).toEqual(["b"]);
+    expect(toggleCompare(toggleCompare(["a", "b"], "a"), "c")).toEqual(["b", "c"]);
   });
 });

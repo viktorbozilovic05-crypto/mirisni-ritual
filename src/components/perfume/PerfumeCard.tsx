@@ -1,4 +1,4 @@
-import { Minus, Moon, Pencil, Sun, SunMoon, Trash2 } from "lucide-react";
+import { Check, Minus, Moon, Pencil, Scale, Sun, SunMoon, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -18,17 +18,30 @@ export function PerfumeCard({
   onDelete,
   onEdit,
   onWear,
+  compared,
+  compareFull,
+  onCompare,
 }: {
   perfume: Perfume;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
   onWear: (id: string) => void;
+  /** Da li je parfem označen za poređenje. */
+  compared: boolean;
+  /** Oba mesta za poređenje su već zauzeta. */
+  compareFull: boolean;
+  onCompare: (id: string) => void;
 }) {
   const low = perfume.percent <= 15;
   const TimeIcon = TIME_ICONS[perfume.time];
 
   return (
-    <li className="rounded-2xl border bg-card p-4 shadow-card">
+    <li
+      className={cn(
+        "rounded-2xl border bg-card p-4 shadow-card transition-colors",
+        compared && "border-primary ring-1 ring-primary",
+      )}
+    >
       <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-4">
         {/* Bočica sa nivoom */}
         <div className="flex shrink-0 flex-col items-center" aria-hidden="true">
@@ -136,6 +149,19 @@ export function PerfumeCard({
           {perfume.note}
         </p>
       )}
+
+      <Button
+        variant={compared ? "default" : "ghost"}
+        size="sm"
+        className={cn("mt-3 h-8 w-full gap-1.5", !compared && "text-muted-foreground")}
+        aria-pressed={compared}
+        aria-label={`Uporedi ${perfume.name}`}
+        disabled={!compared && compareFull}
+        onClick={() => onCompare(perfume.id)}
+      >
+        {compared ? <Check className="size-3.5" /> : <Scale className="size-3.5" />}
+        {compared ? "Izabran za poređenje" : "Uporedi"}
+      </Button>
     </li>
   );
 }
