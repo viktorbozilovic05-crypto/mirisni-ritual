@@ -82,6 +82,12 @@ export function PerfumeCard({
               {TIME_LABELS[perfume.time]}
             </span>
           </div>
+          {perfume.occasion && (
+            <p className="mt-2 text-sm break-words text-foreground">
+              <span className="text-muted-foreground">Prilika: </span>
+              {perfume.occasion}
+            </p>
+          )}
         </div>
 
         <div className="-mr-2 -mt-2 flex shrink-0 flex-col">

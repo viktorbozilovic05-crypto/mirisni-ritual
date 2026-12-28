@@ -184,6 +184,7 @@ describe("zapremina bočice", () => {
       season: "Zima",
       time: "dan",
       percent: 50,
+      occasion: "",
       note: "",
     };
     expect(parsePerfume(old)?.volumeMl).toBeNull();
@@ -280,5 +281,26 @@ describe("poređenje", () => {
   it("ponovni izbor skida oznaku i oslobađa mesto", () => {
     expect(toggleCompare(["a", "b"], "a")).toEqual(["b"]);
     expect(toggleCompare(toggleCompare(["a", "b"], "a"), "c")).toEqual(["b", "c"]);
+  });
+});
+
+describe("prilika", () => {
+  const base = SAMPLE_PERFUMES[0]!;
+
+  it("čuva se uz parfem, bez razmaka na krajevima", () => {
+    expect(createPerfume({ ...base, occasion: "  Izlazak, hladne večeri " }).occasion).toBe(
+      "Izlazak, hladne večeri",
+    );
+    const saved = createPerfume({ ...base, occasion: "" });
+    expect(updatePerfume(saved, { ...base, occasion: "Svaki dan, posao" }).occasion).toBe(
+      "Svaki dan, posao",
+    );
+  });
+
+  it("nije obavezna, a stari zapis bez nje i dalje važi", () => {
+    expect(createPerfume({ ...base, occasion: "" }).occasion).toBe("");
+    const { occasion: _omit, ...old } = createPerfume(base);
+    expect(parsePerfume(old)?.occasion).toBe("");
+    expect(parsePerfume({ ...old, occasion: "Posao" })?.occasion).toBe("Posao");
   });
 });

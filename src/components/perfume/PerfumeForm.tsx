@@ -50,6 +50,7 @@ export function PerfumeForm({
   const [seasons, setSeasons] = useState<Season[]>(initial?.seasons ?? [...SEASONS]);
   const [time, setTime] = useState<TimeOfDay>(initial?.time ?? "oba");
   const [percent, setPercent] = useState(initial?.percent ?? 100);
+  const [occasion, setOccasion] = useState(initial?.occasion ?? "");
   const [note, setNote] = useState(initial?.note ?? "");
   const [showErrors, setShowErrors] = useState(false);
   // Zapremina: izabrana iz liste ili ručno upisana („Druga vrednost“).
@@ -87,7 +88,7 @@ export function PerfumeForm({
       setShowErrors(true);
       return;
     }
-    onSubmit({ name, brand, concentration, seasons, time, percent, volumeMl, note });
+    onSubmit({ name, brand, concentration, seasons, time, percent, volumeMl, occasion, note });
   }
 
   return (
@@ -272,6 +273,17 @@ export function PerfumeForm({
           value={[percent]}
           onValueChange={(v) => setPercent(clampPercent(v[0] ?? 0))}
           className="py-2"
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="pf-occasion">Prilika</Label>
+        <Input
+          id="pf-occasion"
+          value={occasion}
+          onChange={(e) => setOccasion(e.target.value)}
+          placeholder="npr. Izlazak, hladne večeri"
+          maxLength={80}
         />
       </div>
 

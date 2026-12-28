@@ -33,6 +33,8 @@ export interface Perfume {
   percent: number;
   /** Zapremina bočice u ml; null kod parfema sačuvanih pre uvođenja zapremine. */
   volumeMl: number | null;
+  /** Za koju priliku se nosi (slobodan tekst); prazno kad nije upisano. */
+  occasion: string;
   note: string;
 }
 
@@ -161,6 +163,7 @@ export function parsePerfume(raw: unknown): Perfume | null {
   const seasons = normalizeSeasons(r["seasons"] ?? r["season"]);
   const time = r["time"];
   const note = r["note"];
+  const occasion = r["occasion"];
   if (typeof id !== "string" || typeof name !== "string" || typeof brand !== "string") return null;
   if (!isOneOf(CONCENTRATIONS, concentration)) return null;
   if (seasons.length === 0) return null;
@@ -174,6 +177,7 @@ export function parsePerfume(raw: unknown): Perfume | null {
     time,
     percent: clampPercent(Number(r["percent"])),
     volumeMl: parseVolume(r["volumeMl"]),
+    occasion: typeof occasion === "string" ? occasion : "",
     note: typeof note === "string" ? note : "",
   };
 }
@@ -333,6 +337,7 @@ export function createPerfume(input: PerfumeInput): Perfume {
     id: crypto.randomUUID(),
     name: input.name.trim(),
     brand: input.brand.trim(),
+    occasion: input.occasion.trim(),
     note: input.note.trim(),
     percent: clampPercent(input.percent),
     seasons: normalizeSeasons(input.seasons),
@@ -349,6 +354,7 @@ export const SAMPLE_PERFUMES: PerfumeInput[] = [
     time: "dan",
     percent: 72,
     volumeMl: 100,
+    occasion: "Posao, svaki dan",
     note: "Zemljan i citrusni, odličan za kancelariju.",
   },
   {
@@ -359,6 +365,7 @@ export const SAMPLE_PERFUMES: PerfumeInput[] = [
     time: "oba",
     percent: 45,
     volumeMl: 100,
+    occasion: "Svaki dan, izlazak",
     note: "Siguran izbor za svaku priliku.",
   },
   {
@@ -369,6 +376,7 @@ export const SAMPLE_PERFUMES: PerfumeInput[] = [
     time: "dan",
     percent: 12,
     volumeMl: 100,
+    occasion: "Letnji dani, more",
     note: "Svež i morski — treba uskoro dopuniti.",
   },
   {
@@ -379,6 +387,7 @@ export const SAMPLE_PERFUMES: PerfumeInput[] = [
     time: "veče",
     percent: 90,
     volumeMl: 50,
+    occasion: "Izlazak, hladne večeri",
     note: "Topao i sladak, za hladne večeri.",
   },
 ];
